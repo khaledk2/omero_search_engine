@@ -20,7 +20,9 @@ with cli_login() as cli:
     check_token = f"{SERVER}searchengine/auth/verify_token/"
     auth_url = f"{SERVER}searchengine/auth/login"
 
-    data = {"session_id": session_id, "data_source": "nightshade"}
+    # data = {"session_id": session_id, "data_source": "nightshade"}
+    # We can use the default data source...
+    data = {"session_id": session_id}
 
     response = requests.post(auth_url, json=data)
     # extract the token from the response
