@@ -28,8 +28,10 @@ from omero_search_engine.api.v1.resources.utils import (
     get_data_sources,
     get_default_data_source,
 )
+from omero_search_engine.api.v1.resources.utils import is_datasource_public
 import math
 from flask import jsonify, Response
+
 
 key_number_search_template_ = Template(
     """
@@ -539,6 +541,7 @@ def search_keys_values_for_resource(
     if data_source and data_source.lower() != "all":
         data_source = [itm.strip().lower() for itm in data_source.split(",")]
     returned_results = {}
+    public_datasource = is_datasource_public(data_source[0])
     for resource in resource_elasticsearchindex:
         # ignore image1 as it is used for testing
         if resource == "image1" or (table_ != "all" and table_ != resource):
@@ -578,7 +581,9 @@ def search_keys_values_for_resource(
             continue
         res = search_index_for_value(es_index, query)
         resu = prepare_search_results(res, size, ignore_organism_in_image=False)
-        check_keyvalues_user_auth(resu, resource)
+        # data_source
+        if not public_datasource:
+            check_keyvalues_user_auth(resu, resource)
         returned_results[resource] = resu
     return returned_results
 
@@ -624,6 +629,8 @@ def search_value_for_resource(
     """
     value = adjust_value(value)
 
+    public_datasource = is_datasource_public(data_source)
+
     if data_source and data_source.lower() != "all":
         data_source = [itm.strip().lower() for itm in data_source.split(",")]
     else:
@@ -646,7 +653,8 @@ def search_value_for_resource(
 
         res = search_index_for_value(es_index, query)
         returned_results = prepare_search_results(res, size)
-        check_keyvalues_user_auth(returned_results, table_)
+        if not public_datasource:
+            check_keyvalues_user_auth(returned_results, table_)
         return returned_results
     else:
         returned_results = {}
@@ -667,7 +675,8 @@ def search_value_for_resource(
             res = search_index_for_value(es_index, query)
             resu = prepare_search_results(res, size)
             returned_results[table] = resu
-            check_keyvalues_user_auth(resu, table)
+            if not public_datasource:
+                check_keyvalues_user_auth(resu, table)
         return returned_results
 
 
