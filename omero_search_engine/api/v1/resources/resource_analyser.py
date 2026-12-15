@@ -577,9 +577,9 @@ def search_keys_values_for_resource(
         if size == 0:
             continue
         res = search_index_for_value(es_index, query)
-        returned_results[resource] = prepare_search_results(
-            res, size, ignore_organism_in_image=False
-        )
+        resu = prepare_search_results(res, size, ignore_organism_in_image=False)
+        check_keyvalues_user_auth(resu, resource)
+        returned_results[resource] = resu
     return returned_results
 
 
@@ -645,7 +645,9 @@ def search_value_for_resource(
             query["search_after"] = bookmarks
 
         res = search_index_for_value(es_index, query)
-        return prepare_search_results(res, size)
+        returned_results = prepare_search_results(res, size)
+        check_keyvalues_user_auth(returned_results, table_)
+        return returned_results
     else:
         returned_results = {}
         for table in resource_elasticsearchindex:
@@ -657,16 +659,66 @@ def search_value_for_resource(
                 value=value, resource=table, data_source=json.dumps(data_source)
             )
             size_query = resource_key_values_buckets_size_template.substitute(
-                value=value, resource=table_, data_source=json.dumps(data_source)
+                value=value, resource=table, data_source=json.dumps(data_source)
             )
             # Get the total number of the results.
             res = search_index_for_value(es_index, size_query, True)
             size = res["count"]
             res = search_index_for_value(es_index, query)
-            returned_results[table] = prepare_search_results(res, size)
+            resu = prepare_search_results(res, size)
+            returned_results[table] = resu
+            check_keyvalues_user_auth(resu, table)
         return returned_results
 
 
+def check_keyvalues_user_auth(returned_results, table_):
+    from omero_search_engine.api.v1.resources.utils import search_resource_annotation
+
+    authorized_data = []
+    for bucket in returned_results["data"]:
+        qur = key_value_query_template.substitute(
+            key=bucket.get("Key"), value=bucket.get("Value")
+        )
+        query = json.loads(qur)
+        results = search_resource_annotation(
+            table_,
+            query,
+            raw_elasticsearch_query=None,
+            bookmark=None,
+            pagination_dict=None,
+            return_containers=False,
+            data_source=bucket.get("data_source"),
+            random_results=0,
+            public_search=False,
+        )
+        if (
+            results
+            and results.get("results")
+            and results.get("results").get("size") > 0
+        ):
+            authorized_data.append(bucket)
+        else:
+            returned_results["total_number_of_all_buckets"] = (
+                returned_results["total_number_of_all_buckets"] - 1
+            )
+            returned_results["total_number_of_buckets"] = (
+                returned_results["total_number_of_buckets"] - 1
+            )
+            returned_results["total_number_of_%s" % table_] = (
+                returned_results["total_number_of_%s" % table_]
+                - bucket["Number of %ss" % table_]
+            )
+    returned_results["data"] = authorized_data
+
+
+"""
+Query template used to ensure the user can access the resource"""
+key_value_query_template = Template(
+    """
+{"query_details": {"and_filters": [{"name": "$key","value": "$value",
+"operator": "equals"}],"or_filters": []}}
+"""
+)
 """
 Search using key and resource
 """
