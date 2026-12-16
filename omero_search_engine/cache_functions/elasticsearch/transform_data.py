@@ -229,6 +229,7 @@ def prepare_images_data(data, data_source, doc_type):
     total = len(data.index)
     counter = 0
     data_to_be_inserted = {}
+    added_rows = []
     for index, row in data.iterrows():
         counter += 1
         if counter % 100000 == 0:
@@ -275,13 +276,30 @@ def prepare_images_data(data, data_source, doc_type):
         if row.get("discriminator") and row.get("annotation_text_value"):
             key_value.append(
                 {
-                    "name": row["discriminator"].split("/")[-2],
+                    "name": "resource:annotation:%s"
+                    % row["discriminator"].split("/")[-2],
                     "value": row["annotation_text_value"],
                     "index": 0,
                 }
             )
-
+        if not row["id"] in added_rows:
+            add_main_to_kpv(row, key_value)
+            added_rows.append(row["id"])
     return data_to_be_inserted
+
+
+def add_main_to_kpv(row, key_value):
+    main_attribute_to_kvp = ["name", "description", "id"]
+    for item_ in main_attribute_to_kvp:
+        if not row.get(item_):
+            continue
+        key_value.append(
+            {
+                "name": "resource:attribute:%s" % item_,
+                "value": row.get(item_),
+                "index": 0,
+            }
+        )
 
 
 def prepare_data(data, data_source, doc_type):
@@ -301,6 +319,7 @@ def prepare_data(data, data_source, doc_type):
     counter = 0
     data_to_be_inserted = {}
     annotation_added = {}
+    added_rows = []
     for index, row in data.iterrows():
         counter += 1
         annotatios = {}
@@ -343,12 +362,18 @@ def prepare_data(data, data_source, doc_type):
         if row.get("discriminator") and row.get("annotation_text_value"):
             key_value.append(
                 {
-                    "name": row["discriminator"].split("/")[-2],
+                    "name": "resource:annotation:%s"
+                    % row["discriminator"].split("/")[-2],
                     "value": row["annotation_text_value"],
                     "index": 0,
                 }
             )
+        elif row.get("name"):
+            pass
             annotation_added[row["id"]] = annotatios
+        if not row["id"] in added_rows:
+            add_main_to_kpv(row, key_value)
+            added_rows.append(row["id"])
 
     return data_to_be_inserted
 
@@ -444,12 +469,16 @@ def convert_to_searchengine_format(file_name, resource):
             for ima in image_only:
                 key_val_row[ima] = row.get(ima)
         for ke, val in row.items():
-            if ke in main_attr or ke in image_only:
+            if ke in image_only:
+                # if ke in main_attr or ke in image_only:
                 continue
             ls_va = str(val).split("\t")
             if len(ls_va) == 1:
                 key_val_row_copy = copy.deepcopy(key_val_row)
-                key_val_row_copy["mapvalue_name"] = ke
+                if ke in main_attr:
+                    key_val_row_copy["mapvalue_name"] = "resource:attribute:%s" % ke
+                else:
+                    key_val_row_copy["mapvalue_name"] = ke
                 key_val_row_copy["mapvalue_value"] = val
                 key_val_row_copy["mapvalue_index"] = 0
                 data.append(key_val_row_copy)
@@ -1041,6 +1070,10 @@ def save_key_value_buckets_process(lock, global_counter, vals):
     inside the multiprocessing Pool
     """
     key = vals[0]
+    """
+    if the key is a resource attribute, it will not process"""
+    if "resource:attribute:" in key:
+        return
     search_omero_app.logger.info("===>>>Processing key '%s' ?" % key)
     resource_table = vals[1]
     es_index = vals[2]

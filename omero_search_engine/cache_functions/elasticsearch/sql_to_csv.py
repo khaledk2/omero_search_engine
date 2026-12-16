@@ -37,7 +37,8 @@ inner join originalfile on filesetentry.originalfile = originalfile.id
 """
 image_sql = Template(
     """
-select image.id, image.description, image.owner_id, image.experiment, image.group_id,
+select image.id, image.description as description,
+image.owner_id, image.experiment, image.group_id,
 image.name as name, annotation_mapvalue.name as mapvalue_name,
 annotation_mapvalue.value as mapvalue_value,
 annotation_mapvalue.index as mapvalue_index,
@@ -81,7 +82,7 @@ images_sql_to_csv = (
 
 plate_sql = Template(
     """
-select plate.id, plate.owner_id, plate.group_id,plate.description,
+select plate.id, plate.owner_id, plate.group_id,plate.description as description,
 plate.name as name, annotation_mapvalue.name as mapvalue_name,
 annotation_mapvalue.value as mapvalue_value,
 annotation_mapvalue.index as mapvalue_index from plate
@@ -101,7 +102,8 @@ plate_sql_to_csv = (
 
 project_sql = Template(
     """
-select project.id, project.owner_id, project.group_id, project.description,
+select project.id, project.owner_id, project.group_id,
+ project.description as description,
 project.name as name, annotation_mapvalue.name as mapvalue_name,
 annotation_mapvalue.value as mapvalue_value,
 annotation_mapvalue.index as mapvalue_index,
@@ -121,10 +123,10 @@ annotation.textvalue,
 annotation.discriminator,
 annotation.file,annotation.description"""
 )
-
 dataset_sql = Template(
     """
-select dataset.id, dataset.owner_id, dataset.group_id, dataset.description,
+select dataset.id, dataset.owner_id, dataset.group_id,
+dataset.description as description,
 dataset.name as name, annotation_mapvalue.name as mapvalue_name,
 annotation_mapvalue.value as mapvalue_value,
 annotation_mapvalue.index as mapvalue_index,
@@ -154,7 +156,7 @@ WITH CSV HEADER""".format(
 screen_sql = Template(
     """
 select screen.id, screen.owner_id, screen.group_id,
-screen.name as name,screen.description,
+screen.name as name,screen.description as description,
 annotation_mapvalue.name as mapvalue_name,
 annotation_mapvalue.value as mapvalue_value,
 annotation_mapvalue.index as mapvalue_index,

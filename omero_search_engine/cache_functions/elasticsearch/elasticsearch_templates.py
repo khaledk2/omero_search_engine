@@ -47,7 +47,12 @@ non_image_template = {
             },  # noqa
             "description": {
                 "type": "text",
-                "fields": {"keyvalue": {"type": "text"}},
+                "fields": {
+                    "keyvalue": {
+                        "type": "keyword",
+                        "ignore_above": 8191,
+                    }
+                },
             },  # noqa
             "owner_id": {"type": "long"},
             "group_id": {"type": "long"},
@@ -71,8 +76,12 @@ non_image_template = {
                             "keyvaluenormalize": {
                                 "type": "keyword",
                                 "normalizer": "valuesnormalizer",
+                                "ignore_above": 8191,
                             },
-                            "keyvalue": {"type": "keyword"},
+                            "keyvalue": {
+                                "type": "keyword",
+                                "ignore_above": 8191,
+                            },
                         },
                     },
                     "index": {"type": "short"},
@@ -123,7 +132,12 @@ image_template = {
             },  # noqa
             "description": {
                 "type": "text",
-                "fields": {"keyvalue": {"type": "text"}},  # ""keyword"}},
+                "fields": {
+                    "keyvalue": {
+                        "type": "keyword",
+                        "ignore_above": 8191,
+                    }
+                },  # ""keyword"}},
             },  # noqa
             "project_name": {
                 "type": "text",
@@ -160,8 +174,12 @@ image_template = {
                             "keyvaluenormalize": {
                                 "type": "keyword",
                                 "normalizer": "valuesnormalizer",
+                                "ignore_above": 8191,
                             },
-                            "keyvalue": {"type": "keyword"},
+                            "keyvalue": {
+                                "type": "keyword",
+                                "ignore_above": 8191,
+                            },
                         },
                     },
                     "index": {"type": "short"},
