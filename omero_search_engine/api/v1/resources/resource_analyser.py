@@ -686,7 +686,7 @@ def check_keyvalues_user_auth(returned_results, table_):
     authorized_data = []
     for bucket in returned_results["data"]:
         qur = key_value_query_template.substitute(
-            key=bucket.get("Key"), value=bucket.get("Value")
+            key=bucket.get("Key"), value=bucket.get("Value")  # .replace("\n", "")
         )
         query = json.loads(qur)
         results = search_resource_annotation(

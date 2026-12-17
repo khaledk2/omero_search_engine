@@ -106,7 +106,10 @@ class QueryItem(object):
             operator:
         """
         self.resource = filter.get("resource")
-        self.name = filter.get("name")
+        if filter.get("name"):
+            self.name = filter.get("name")
+        else:
+            self.name = filter.get("key")
         self.value = filter.get("value")
         self.operator = filter.get("operator")
         self.data_source = data_source
@@ -989,6 +992,7 @@ def query_validator(query):
     try:
         validate(query, query_schema, resolver=resolver)
         search_omero_app.logger.info("Data is valid")
+        adjust_query_key_to_name(query)
         return "OK"
     except SchemaError as e:
         search_omero_app.logger.info("there is a schema error")
@@ -998,3 +1002,24 @@ def query_validator(query):
         search_omero_app.logger.info("there is a validation error")
         search_omero_app.logger.info(e.message)
         return e.message
+
+
+def adjust_query_key_to_name(query):
+    and_filters = query["query_details"].get("and_filters")
+    if and_filters and len(and_filters) > 0:
+        for fileer in and_filters:
+            key_name(fileer)
+    or_filters = query["query_details"].get("or_filters")
+    if or_filters and len(or_filters) > 0:
+        for filter_ in or_filters:
+            if type(filter_) is list:
+                for fileer in filter_:
+                    key_name(fileer)
+            else:
+                key_name(filter_)
+
+
+def key_name(qu_filter):
+    if qu_filter.get("key"):
+        qu_filter["name"] = qu_filter["key"]
+        del qu_filter["key"]

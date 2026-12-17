@@ -23,16 +23,29 @@ It is derived from some Omero tables depending on the resource.
 For example for the project, it combines project,
 projectannotationlink and annotation_mapvalue.
 """
-non_image_template = {
-    "settings": {
-        "analysis": {
-            "normalizer": {
-                "valuesnormalizer": {"type": "custom", "filter": ["lowercase"]}
+settings = {
+    "analysis": {
+        "char_filter": {
+            "replace_slash_n": {
+                "type": "pattern_replace",
+                "pattern": "\\n",
+                "replacement": " ",
             }
         },
-        # "number_of_replicas": 1
-        "index.auto_expand_replicas": "0-all",
+        "normalizer": {
+            "valuesnormalizer": {
+                "type": "custom",
+                "char_filter": ["replace_slash_n"],
+                "filter": ["lowercase"],
+            }
+        },
     },
+    "index.auto_expand_replicas": "0-all",
+}
+
+
+non_image_template = {
+    "settings": settings,
     "mappings": {
         "properties": {
             "doc_type": {"type": "keyword"},
@@ -98,15 +111,7 @@ imageannotationlink, project, dataset, well, plate and screen
 to generate a single index.
 """
 image_template = {
-    "settings": {
-        "analysis": {
-            "normalizer": {
-                "valuesnormalizer": {"type": "custom", "filter": ["lowercase"]}  # noqa
-            }
-        },
-        # "number_of_replicas": 1
-        "index.auto_expand_replicas": "0-all",
-    },
+    "settings": settings,
     "mappings": {
         "properties": {
             "doc_type": {"type": "keyword"},
@@ -194,10 +199,7 @@ Template represents a bucket in a resource, i.e. key and value
 and the total number of values (number of images)
 """
 key_values_resource_cache_template = {
-    "settings": {
-        "index.auto_expand_replicas": "0-all"
-        # "number_of_r:w\qeplicas": 1
-    },
+    "settings": settings,
     "mappings": {
         "properties": {"doc_type": {"type": "keyword"}},
         "resource": {
@@ -213,15 +215,7 @@ key_values_resource_cache_template = {
 }
 
 key_value_buckets_info_template = {
-    "settings": {
-        "analysis": {
-            "normalizer": {
-                "valuesnormalizer": {"type": "custom", "filter": ["lowercase"]}
-            }
-        },
-        # "number_of_replicas": 1
-        "index.auto_expand_replicas": "0-all",
-    },
+    "settings": settings,
     "mappings": {
         "properties": {
             "doc_type": {"type": "keyword"},

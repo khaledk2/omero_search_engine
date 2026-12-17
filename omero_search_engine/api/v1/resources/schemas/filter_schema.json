@@ -11,6 +11,11 @@
       "name": "name",
       "type": "string"
     },
+    "key": {
+      "name": "key",
+      "type": "string"
+    },
+
      "value": {
       "name":"value",
       "type": ["array", "string"]
@@ -24,6 +29,19 @@
       "name": "resource",
       "type": "string",
       "enum": ["image", "screen", "project","plate","well"]
+    },"keyOrNameSchema": {
+      "type": "object",
+      "oneOf": [
+        {
+          "required": ["key"]
+        },
+        {
+          "required": ["name"]
+        },
+        {
+          "required": []
+        }
+      ]
     }
     }
   }
